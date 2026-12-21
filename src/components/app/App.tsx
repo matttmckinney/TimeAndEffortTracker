@@ -187,6 +187,7 @@ export function App() {
 
 /** Preview only: look at the tool as a different person, or start the sample over. */
 function PreviewSwitch({ s, reload }: { s: OrgState; reload: () => void }) {
+  const [sure, setSure] = useState(false);
   const role = (m: OrgState["members"][number]) => (m.roles.admin ? "admin" : m.roles.supervisor ? "supervisor" : "staff");
   return (
     <div className="preview-switch">
@@ -194,7 +195,10 @@ function PreviewSwitch({ s, reload }: { s: OrgState; reload: () => void }) {
       <select id="view-as" value={s.me.id} onChange={async (e) => { await api("demo/as", { id: e.target.value }); reload(); }}>
         {s.members.filter((m) => m.active).map((m) => <option key={m.id} value={m.id}>{m.name} ({role(m)})</option>)}
       </select>
-      <button className="sm" onClick={async () => { if (confirm("Start the sample over? Your changes in this preview are cleared.")) { await api("demo/reset", {}); reload(); } }}>Reset preview</button>
+      <button className="sm" onClick={async () => {
+        if (!sure) { setSure(true); return; }
+        await api("demo/reset", {}); setSure(false); reload();
+      }}>{sure ? "Click again to clear your changes" : "Reset preview"}</button>
     </div>
   );
 }

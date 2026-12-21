@@ -8,7 +8,7 @@ import { addDays } from "@/lib/effort/dates";
 import { laborDistribution, toCsv, traceStaffTime } from "@/lib/effort/exports";
 import { REPORT_LABEL } from "@/lib/effort/types";
 import { type OrgState, when } from "./shared";
-import { to as route } from "@/lib/route";
+import { newTab, to as route } from "@/lib/route";
 
 interface LogRow {
   actor: string;
@@ -96,7 +96,7 @@ export function Exports({ s }: { s: OrgState }) {
           <span className="kicker">Auditors</span>
           <h3>Audit binder</h3>
           <p>One printable document: your time and effort policy, the code list, every signed report with its fingerprint check, reconciliations, match totals and the audit log.</p>
-          <Link className="btn pri sm" href={route(`/print/binder?from=${from}&to=${to}`)} target="_blank">Open the binder</Link>
+          <Link className="btn pri sm" href={route(`/print/binder?from=${from}&to=${to}`)} target={newTab}>Open the binder</Link>
         </div>
       </div>
 

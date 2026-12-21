@@ -18,3 +18,6 @@ export function normalize(pathname: string | null) {
   if (!last || last === "index") return "/";
   return "/" + last.replace(/^print-/, "print/");
 }
+
+/** Print pages open in a new tab, except in the preview, whose frame cannot open tabs. */
+export const newTab = DEMO ? undefined : "_blank";

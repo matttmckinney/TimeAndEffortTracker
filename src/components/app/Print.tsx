@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { api, DEMO } from "@/lib/api";
 import { addDays, monthOf, range } from "@/lib/effort/dates";
 import { halfFor } from "@/lib/effort/periods";
 import { buildSnapshot } from "@/lib/effort/reports";
@@ -22,8 +22,8 @@ function Sheet({ title, children, org }: { title: string; children: React.ReactN
   return (
     <div className="print">
       <div className="noprint tools">
-        <button className="pri sm" onClick={() => window.print()}>Print or save as PDF</button>
-        <button className="sm" onClick={() => window.close()}>Close</button>
+        {DEMO ? <span className="note">Print or save as PDF works in the live tool.</span> : <button className="pri sm" onClick={() => window.print()}>Print or save as PDF</button>}
+        <button className="sm" onClick={() => (DEMO ? history.back() : window.close())}>Close</button>
       </div>
       <header className="phead">
         {/* eslint-disable-next-line @next/next/no-img-element */}

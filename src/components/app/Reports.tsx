@@ -8,7 +8,7 @@ import { reportsDue, type ReportDue } from "@/lib/effort/board";
 import { buildSnapshot } from "@/lib/effort/reports";
 import { KIND_LABEL, REPORT_LABEL, type ReportSnapshot } from "@/lib/effort/types";
 import { fmtH, type OrgState, pct, SignBox, snapshotMatches, STATEMENTS, StatusPill, when } from "./shared";
-import { to } from "@/lib/route";
+import { newTab, to } from "@/lib/route";
 
 export function ReportTable({ snap }: { snap: ReportSnapshot }) {
   return (
@@ -69,7 +69,7 @@ function ReportView({ s, due, reload, close }: { s: OrgState; due: ReportDue; re
         </div>
         <div className="tools">
           <StatusPill status={due.state} />
-          {due.state !== "waiting for timesheets" && <Link className="btn sm" href={to(reportLink(due))} target="_blank">Print</Link>}
+          {due.state !== "waiting for timesheets" && <Link className="btn sm" href={to(reportLink(due))} target={newTab}>Print</Link>}
           <button className="sm" onClick={close}>Close</button>
         </div>
       </div>
