@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, explain } from "@/lib/api";
+import { api, DEMO, explain } from "@/lib/api";
+import { to } from "@/lib/route";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 10;
@@ -17,6 +18,10 @@ interface Account {
 }
 
 export function RequestAccessForm() {
+  return DEMO ? <PreviewNote /> : <LiveRequestAccessForm />;
+}
+
+function LiveRequestAccessForm() {
   const [adminEmail, setAdminEmail] = useState(false);
   const [done, setDone] = useState<{ name: string; email: string } | null>(null);
   const [err, setErr] = useState("");
@@ -25,7 +30,7 @@ export function RequestAccessForm() {
     return (
       <div className="card">
         <h3>That&apos;s the administrator email</h3>
-        <p>The admin account doesn&apos;t need to request access. <Link href="/sign-in">Sign in</Link> with this email instead. The first time, you&apos;ll set your admin password there.</p>
+        <p>The admin account doesn&apos;t need to request access. <Link href={to("/sign-in")}>Sign in</Link> with this email instead. The first time, you&apos;ll set your admin password there.</p>
       </div>
     );
   }
@@ -36,7 +41,7 @@ export function RequestAccessForm() {
         <h3 style={{ marginTop: 14 }}>Thanks, {done.name.split(" ")[0]}.</h3>
         <p>
           We review every request, usually within two business days. Once it&apos;s approved, we&apos;ll let you know at{" "}
-          {done.email}. Then <Link href="/sign-in">sign in</Link> with the password you just chose, set up your awards and
+          {done.email}. Then <Link href={to("/sign-in")}>sign in</Link> with the password you just chose, set up your awards and
           codes, and invite your staff.
         </p>
       </div>
@@ -92,6 +97,10 @@ export function RequestAccessForm() {
 }
 
 export function SignInForm() {
+  return DEMO ? <PreviewNote /> : <LiveSignInForm />;
+}
+
+function LiveSignInForm() {
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -130,7 +139,7 @@ export function SignInForm() {
             const r = await api("auth/admin-setup", { email: setup.email, code: String(f.get("code") ?? ""), password: pw, name: String(f.get("name") ?? "") });
             setBusy(false);
             if (!r.ok) return setMsg(explain(r.data.error));
-            router.push("/admin");
+            router.push(to("/admin"));
           }}
         >
           <div className="w"><label htmlFor="as-code">Code from the email</label><input id="as-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></div>
@@ -165,7 +174,7 @@ export function SignInForm() {
             await api("auth/logout", {});
             return setMsg(a.status === "pending" ? "Your request is still waiting for approval. We'll let you know as soon as it's approved." : "This account is not active. Contact Head Start Solutions or your organization admin.");
           }
-          router.push("/app");
+          router.push(to("/app"));
         }}
       >
         <div className="w"><label htmlFor="si-email">Work email</label><input id="si-email" name="email" type="email" autoComplete="email" /></div>
@@ -187,13 +196,17 @@ export function SignInForm() {
           <p className="msg warn">{msg}</p>
         </div>
       </form>
-      <p className="note">New organization? <Link href="/request-access">Request access</Link>. Staff join through the invite link their admin sends. You stay signed in on this device until you sign out.</p>
+      <p className="note">New organization? <Link href={to("/request-access")}>Request access</Link>. Staff join through the invite link their admin sends. You stay signed in on this device until you sign out.</p>
     </div>
   );
 }
 
 /** The page a staff invite link opens: shows who it is for and sets the password. */
 export function JoinForm() {
+  return DEMO ? <PreviewNote /> : <LiveJoinForm />;
+}
+
+function LiveJoinForm() {
   const router = useRouter();
   const [token, setToken] = useState("");
   const [invite, setInvite] = useState<{ email: string; name: string; org: string } | null>(null);
@@ -221,7 +234,7 @@ export function JoinForm() {
         const r = await api("auth/join", { token, password: pw });
         setBusy(false);
         if (!r.ok) return setMsg(explain(r.data.error));
-        router.push("/app");
+        router.push(to("/app"));
       }}
     >
       <div className="w">
@@ -237,6 +250,10 @@ export function JoinForm() {
 
 /** The page a one-time password link opens. */
 export function ResetPasswordForm() {
+  return DEMO ? <PreviewNote /> : <LiveResetPasswordForm />;
+}
+
+function LiveResetPasswordForm() {
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [token, setToken] = useState("");
@@ -252,12 +269,27 @@ export function ResetPasswordForm() {
         if (pw !== String(f.get("password2") ?? "")) return setMsg("The two passwords don't match.");
         const r = await api("auth/reset", { token, password: pw });
         if (!r.ok) return setMsg(explain(r.data.error));
-        router.push("/app");
+        router.push(to("/app"));
       }}
     >
       <div className="w"><label htmlFor="rp-pw">New password</label><input id="rp-pw" name="password" type="password" autoComplete="new-password" /></div>
       <div className="w"><label htmlFor="rp-pw2">Repeat it</label><input id="rp-pw2" name="password2" type="password" autoComplete="new-password" /></div>
       <div className="w"><button className="pri" type="submit" disabled={!token}>Save password</button> <span className="msg warn">{token ? msg : "This page needs the link you were sent."}</span></div>
     </form>
+  );
+}
+
+/** In the browser-only preview there are no accounts: everyone goes straight to the sample organization. */
+function PreviewNote() {
+  return (
+    <div className="card">
+      <h2>This is a preview</h2>
+      <p>
+        In the live tool, organizations request access, Head Start Solutions approves them, and each person signs in with
+        their own password. This preview skips accounts and opens a sample organization, Riverbend Early Learning, stored
+        only in your browser. Switch between the admin, a supervisor and staff from the sidebar.
+      </p>
+      <div className="acts"><Link className="btn pri" href={to("/app")}>Open the preview</Link></div>
+    </div>
   );
 }

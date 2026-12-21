@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Aurora } from "@/components/motion/Aurora";
+import { to } from "@/lib/route";
 
 function Preview() {
   const lines = [
@@ -57,8 +58,8 @@ export default function Home() {
               quarterly payroll checks that federal awards require, and sends every approved hour to TRACE.
             </p>
             <div className="acts">
-              <Link className="btn pri" href="/request-access">Request access</Link>
-              <Link className="btn" href="/sign-in">Sign in</Link>
+              <Link className="btn pri" href={to("/request-access")}>Request access</Link>
+              <Link className="btn" href={to("/sign-in")}>Sign in</Link>
             </div>
             <p className="note" style={{ marginTop: 16 }}>Built for nonprofits, Head Start grantees, community colleges and school districts with 5 to 200 grant-funded staff.</p>
           </div>
@@ -148,8 +149,8 @@ export default function Home() {
           <h2>Put your time and effort on solid ground</h2>
           <p className="lead">Request access for your organization. Once approved, you can load a sample organization, or set up your awards and invite your staff.</p>
           <div className="acts" style={{ justifyContent: "center" }}>
-            <Link className="btn pri" href="/request-access">Request access</Link>
-            <Link className="btn" href="/sign-in">Sign in</Link>
+            <Link className="btn pri" href={to("/request-access")}>Request access</Link>
+            <Link className="btn" href={to("/sign-in")}>Sign in</Link>
           </div>
         </div>
       </section>

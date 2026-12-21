@@ -141,3 +141,7 @@ table.grid td.notecol input { min-width: 180px; }
   table.grid .codecol { min-width: 120px; max-width: 150px; }
   table.grid .codecol span { font-size: 12px; }
 }
+
+.preview-switch { display: grid; gap: 8px; padding: 10px; border-radius: 14px; background: var(--card-2); border: 1px dashed rgba(14,112,65,.35); }
+.preview-switch label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g-deep, #0e7041); }
+.preview-switch select { width: 100%; }

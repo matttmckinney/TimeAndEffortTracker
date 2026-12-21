@@ -127,3 +127,16 @@ export function coverage(pay: PaySchedule, sheets: Timesheet[], start: string, e
 export const inRange = (d: string, start: string, end: string) => d >= start && d <= end;
 
 export const daysOf = eachDay;
+
+/** The earliest day with hours on any of these timesheets, or null when none has hours. */
+export function firstDayWithHours(sheets: Timesheet[]): string | null {
+  let first: string | null = null;
+  for (const s of sheets) for (const days of Object.values(s.entries)) for (const d of Object.keys(days)) if (!first || d < first) first = d;
+  return first;
+}
+
+/** Coverage for a report span, starting no earlier than the person's first day with hours (new hires). */
+export function reportCoverage(pay: PaySchedule, sheets: Timesheet[], start: string, end: string, today: string) {
+  const first = firstDayWithHours(sheets);
+  return coverage(pay, sheets, first && first > start ? first : start, end, today);
+}

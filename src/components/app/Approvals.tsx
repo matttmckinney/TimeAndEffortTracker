@@ -8,6 +8,7 @@ import { checkSheet, expectedHours, hoursByCode, sheetTotal } from "@/lib/effort
 import type { Timesheet } from "@/lib/effort/types";
 import { Grid } from "./Timesheet";
 import { fmtH, type OrgState, StatusPill, when } from "./shared";
+import { to } from "@/lib/route";
 
 /** Timesheets waiting for the signed-in supervisor or admin, and recent decisions. */
 export function Approvals({ s, reload }: { s: OrgState; reload: () => Promise<void> }) {
@@ -105,7 +106,7 @@ export function Approvals({ s, reload }: { s: OrgState; reload: () => Promise<vo
                     <td data-l="By" className="note">{t.reviewedBy} {when(t.reviewedAt)}</td>
                     <td>
                       <div className="tools">
-                        <Link className="btn sm" href={`/print/timesheet?id=${t.id}`} target="_blank">Print</Link>
+                        <Link className="btn sm" href={to(`/print/timesheet?id=${t.id}`)} target="_blank">Print</Link>
                         {admin && t.status === "approved" && <button className="sm" onClick={() => act(t, "reopen")}>Reopen</button>}
                       </div>
                     </td>

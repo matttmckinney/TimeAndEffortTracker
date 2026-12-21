@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { SignInForm } from "@/components/AccessForms";
+import { to } from "@/lib/route";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -17,7 +18,7 @@ export default function SignInPage() {
           <div>
             <h3>New here?</h3>
             <p className="note">
-              Organizations get access by approval. <Link href="/request-access">Request access</Link> for your
+              Organizations get access by approval. <Link href={to("/request-access")}>Request access</Link> for your
               organization; once approved, you invite your own staff and supervisors.
             </p>
           </div>

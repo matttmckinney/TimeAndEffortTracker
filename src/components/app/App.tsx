@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { api, DEMO } from "@/lib/api";
 import { addDays, longDate, range } from "@/lib/effort/dates";
 import { reportsDue, sheetsDue } from "@/lib/effort/board";
 import { awardStatus, reconcile } from "@/lib/effort/money";
@@ -16,6 +16,7 @@ import { Reports } from "./Reports";
 import { Setup } from "./Setup";
 import { MyTimesheet } from "./Timesheet";
 import { fmtH, type OrgState, StatusPill, useOrg } from "./shared";
+import { to } from "@/lib/route";
 
 type Section = "home" | "time" | "approvals" | "reports" | "recon" | "budgets" | "match" | "exports" | "setup";
 
@@ -131,8 +132,8 @@ export function App() {
               <h1>{code === "signed_out" ? "Sign in to continue" : "Can't open the tool"}</h1>
               <p className="lead">{error}</p>
               <div className="acts">
-                <Link className="btn pri" href="/sign-in">Sign in</Link>
-                {code === "signed_out" && <Link className="btn" href="/request-access">Request access</Link>}
+                <Link className="btn pri" href={to("/sign-in")}>Sign in</Link>
+                {code === "signed_out" && <Link className="btn" href={to("/request-access")}>Request access</Link>}
               </div>
             </>
           ) : <p className="note">Loading…</p>}
@@ -162,8 +163,10 @@ export function App() {
             ))}
           </nav>
           <div className="orgnav">
-            {s.account.hssAdmin && <Link className="btn sm" href="/admin">Organizations (HSS admin)</Link>}
-            <button className="sm" onClick={async () => { await api("auth/logout", {}); router.push("/"); }}>Sign out</button>
+            {s.account.hssAdmin && <Link className="btn sm" href={to("/admin")}>Organizations (HSS admin)</Link>}
+            {DEMO ? <PreviewSwitch s={s} reload={reload} /> : (
+              <button className="sm" onClick={async () => { await api("auth/logout", {}); router.push(to("/")); }}>Sign out</button>
+            )}
           </div>
         </aside>
         <div className="main">
@@ -179,5 +182,19 @@ export function App() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Preview only: look at the tool as a different person, or start the sample over. */
+function PreviewSwitch({ s, reload }: { s: OrgState; reload: () => void }) {
+  const role = (m: OrgState["members"][number]) => (m.roles.admin ? "admin" : m.roles.supervisor ? "supervisor" : "staff");
+  return (
+    <div className="preview-switch">
+      <label htmlFor="view-as">Preview: view as</label>
+      <select id="view-as" value={s.me.id} onChange={async (e) => { await api("demo/as", { id: e.target.value }); reload(); }}>
+        {s.members.filter((m) => m.active).map((m) => <option key={m.id} value={m.id}>{m.name} ({role(m)})</option>)}
+      </select>
+      <button className="sm" onClick={async () => { if (confirm("Start the sample over? Your changes in this preview are cleared.")) { await api("demo/reset", {}); reload(); } }}>Reset preview</button>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { normalize } from "@/lib/route";
 
 // What fades and rises into view on the public pages. The member area stays still.
 const REVEAL = [
@@ -23,7 +24,7 @@ const STILL = /^\/(app|admin|print|join|sign-in|request-access|reset-password)/;
  * Nothing moves for visitors whose device asks for reduced motion.
  */
 export function Motion() {
-  const path = usePathname();
+  const path = normalize(usePathname());
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const still = STILL.test(path);

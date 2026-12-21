@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { halfFor, periodFor, periodsBetween, quarterFor } from "./periods";
-import { canSubmit, checkSheet, coverage, docKindFor, objectivesIn } from "./rules";
+import { canSubmit, checkSheet, coverage, docKindFor, objectivesIn, reportCoverage } from "./rules";
 import { awardStatus, loadedHourly, reconcile, splitFromLines } from "./money";
 import { buildSnapshot, fingerprintBody } from "./reports";
 import { toCsv, traceStaffTime } from "./exports";
@@ -74,6 +74,13 @@ describe("timesheet rules", () => {
     sheets[1].status = "approved";
     expect(coverage(pay, sheets, "2026-07-01", "2026-07-31", "2026-07-31").ready).toBe(false);
     expect(coverage(pay, sheets, "2026-07-01", "2026-07-31", "2026-08-01").ready).toBe(true);
+  });
+
+  it("starts a report's coverage at a new hire's first day with hours", () => {
+    const pay = { kind: "semimonthly" as const, anchor: "2026-01-01" };
+    const sheets = [sheet("2026-07-16", "2026-07-31", { c1: { "2026-07-20": 8 } }, "approved")];
+    expect(coverage(pay, sheets, "2026-07-01", "2026-07-31", "2026-08-01").ready).toBe(false);
+    expect(reportCoverage(pay, sheets, "2026-07-01", "2026-07-31", "2026-08-01").ready).toBe(true);
   });
 });
 

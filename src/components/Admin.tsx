@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, explain } from "@/lib/api";
+import { to } from "@/lib/route";
 
 type Status = "pending" | "approved" | "paused" | "declined";
 type Plan = "Member" | "Partner";
@@ -66,7 +67,7 @@ export function Admin() {
           <h1>Admins only</h1>
           <p className="lead">This dashboard is for Head Start Solutions staff. Sign in with an admin account to see it.</p>
           {note && <p className="msg warn">{note}</p>}
-          <div className="acts"><Link className="btn pri" href="/sign-in">Sign in</Link></div>
+          <div className="acts"><Link className="btn pri" href={to("/sign-in")}>Sign in</Link></div>
         </div>
       </section>
     );
@@ -101,8 +102,8 @@ export function Admin() {
             </p>
           </div>
           <div className="tools">
-            <Link className="btn sm" href="/app">Open the tool</Link>
-            <button className="sm" onClick={async () => { await api("auth/logout", {}); router.push("/"); }}>Sign out</button>
+            <Link className="btn sm" href={to("/app")}>Open the tool</Link>
+            <button className="sm" onClick={async () => { await api("auth/logout", {}); router.push(to("/")); }}>Sign out</button>
           </div>
         </div>
         {note && <p className="msg" role="status">{note}</p>}

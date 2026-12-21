@@ -9,7 +9,7 @@ import {
 import { addDays, isDate, monthOf } from "@/lib/effort/dates";
 import { halfFor, periodFor, quarterFor } from "@/lib/effort/periods";
 import { buildSnapshot } from "@/lib/effort/reports";
-import { canSubmit, checkSheet, coverage, docKindFor } from "@/lib/effort/rules";
+import { canSubmit, checkSheet, coverage, docKindFor, reportCoverage } from "@/lib/effort/rules";
 import { reconcile, splitFromLines } from "@/lib/effort/money";
 import { buildSample } from "@/lib/effort/sample";
 import type { Member, Report, ReportKind, Timesheet } from "@/lib/effort/types";
@@ -300,7 +300,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     if (!existing) {
       if (m.id !== c.me.id) return fail("The employee signs first.", 403);
       if (sig.toLowerCase() !== m.name.trim().toLowerCase()) return fail(`Type your name exactly as "${m.name}" to sign.`);
-      const cov = coverage(c.org.settings.pay, sheets, span.start, span.end, today());
+      const cov = reportCoverage(c.org.settings.pay, sheets, span.start, span.end, today());
       if (!cov.ready) return fail(today() <= span.end ? `This report can be signed after ${span.end}.` : "Every timesheet in the period must be approved first.");
       const half = halfFor(c.org.settings.fyStartMonth, span.start);
       const needed = docKindFor(await listSheets(orgId, half.start, [m.id]), codes, half);

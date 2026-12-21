@@ -6,7 +6,14 @@ export interface ApiResult<T = Record<string, unknown>> {
   data: T & { error?: string };
 }
 
+/** True in the browser-only preview build, where a local stand-in replaces the server. */
+export const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
+
 export async function api<T = Record<string, unknown>>(path: string, body?: unknown): Promise<ApiResult<T>> {
+  if (DEMO) {
+    const { demoApi } = await import("./demo/backend");
+    return (await demoApi(path, body)) as ApiResult<T>;
+  }
   const res = await fetch(`/api/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },

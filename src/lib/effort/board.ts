@@ -1,6 +1,6 @@
 import { addDays, monthsBetween } from "./dates";
 import { halvesBetween, periodsBetween } from "./periods";
-import { coverage, docKindFor } from "./rules";
+import { docKindFor, firstDayWithHours, reportCoverage } from "./rules";
 import type { Code, Member, OrgSettings, Report, ReportKind, Timesheet } from "./types";
 
 // "Who owes what": the timesheets and effort reports each person still needs, worked out
@@ -57,7 +57,8 @@ export function reportsDue(
   for (const m of members) {
     const mine = sheets.filter((s) => s.memberId === m.id);
     if (!mine.length) continue;
-    const first = mine.reduce((a, s) => (s.start < a ? s.start : a), mine[0].start);
+    // The first day with hours, so a half-year is listed only once the person has time in it.
+    const first = firstDayWithHours(mine) ?? mine.reduce((a, s) => (s.start < a ? s.start : a), mine[0].start);
     for (const half of halvesBetween(settings.fyStartMonth, from > first ? from : first, today)) {
       const inHalf = mine.filter((s) => s.end >= half.start && s.start <= half.end);
       if (!inHalf.length) continue;
@@ -69,7 +70,7 @@ export function reportsDue(
       for (const sp of spans) {
         if (sp.end >= today) continue;
         const report = reports.find((r) => r.memberId === m.id && r.kind === kind && r.start === sp.start);
-        const cov = coverage(settings.pay, mine, sp.start, sp.end, today);
+        const cov = reportCoverage(settings.pay, mine, sp.start, sp.end, today);
         const state: ReportState = report
           ? report.supervisorSignedAt ? "signed" : "supervisor to sign"
           : cov.ready ? "employee to sign" : "waiting for timesheets";
