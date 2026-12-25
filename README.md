@@ -32,14 +32,16 @@ reports), match (enters in-kind). Staff never see other people's pay.
    - `ADMIN_EMAILS` (optional): comma-separated Head Start Solutions admins. Defaults to Matt's
      business email (see `src/lib/server/security.ts`).
    - `RESEND_API_KEY` (needed for admin setup): the admin's 6-digit password code is emailed
-     through Resend. You can reuse the key from the TRACE project.
+     through Resend, and so are "Forgot your password?" links. You can reuse the key from the
+     TRACE project.
    - `CONTACT_TO` (optional): where new access requests are emailed. `RESEND_FROM` once a sending
      domain is verified (until then Resend only delivers to its own account address).
 4. Deploy. The first time the admin email signs in, the tool emails a 6-digit code to set the
    password.
 
 Flow for a new customer: they fill in **Request access** → you approve them at **/admin** → they
-sign in, open Setup, and invite their staff with private links. An empty organization can load a
+sign in, open Setup, and invite their staff with private links. An invite works once, for someone who
+hasn't joined yet; after that, people reset their own password by email from the sign-in page. An empty organization can load a
 sample (Riverbend Early Learning) to try everything.
 
 ## Develop

@@ -226,6 +226,7 @@ export async function demoApi(path: string, body?: unknown): Promise<Result> {
     if (m.supervisorId === id) return fail("A person can't be their own supervisor.");
     if (email && db.members.some((x) => x.email?.toLowerCase() === email && x.id !== id)) return fail("Someone in your organization already has that email.");
     const prev = db.members.find((x) => x.id === id);
+    if (prev?.hasAccount && prev.email?.toLowerCase() !== email) return fail("They already joined, so their sign-in email can't be changed. Mark them inactive and add a new person with the new email.");
     db.members = [...db.members.filter((x) => x.id !== id), { ...m, id, email, hasAccount: prev?.hasAccount ?? false }];
     audit(db, actor, v.id ? "person.changed" : "person.added", m.name, { ...m, email });
     return save(ok({ ok: true, id }));
@@ -236,6 +237,7 @@ export async function demoApi(path: string, body?: unknown): Promise<Result> {
     const m = db.members.find((x) => x.id === str(b.id, 40));
     if (!m) return fail("Person not found.", 404);
     if (!m.email) return fail("Add an email for this person first.");
+    if (m.hasAccount) return fail("They already joined. If they forgot their password, they can reset it from the sign-in page.");
     audit(db, actor, "person.invited", m.name);
     return save(ok({ link: "https://your-tool-address/join?t=preview-only-in-the-live-tool-this-is-a-private-link" }));
   }

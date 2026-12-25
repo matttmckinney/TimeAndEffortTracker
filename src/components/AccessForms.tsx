@@ -104,7 +104,7 @@ function LiveSignInForm() {
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [forgot, setForgot] = useState(false);
+  const [forgot, setForgot] = useState("");
   // Head Start Solutions admin setup: the first sign-in with the admin email (or a reset).
   const [setup, setSetup] = useState<{ email: string; first: boolean } | null>(null);
 
@@ -186,13 +186,21 @@ function LiveSignInForm() {
             className="linkish"
             onClick={async () => {
               const email = (document.getElementById("si-email") as HTMLInputElement).value.trim();
-              if (email && (await startSetup(email, false))) return;
-              setForgot(true);
+              if (!EMAIL.test(email)) return setForgot("Type your work email above first.");
+              if (await startSetup(email, false)) return;
+              const r = await api("auth/forgot", { email });
+              setForgot(
+                r.ok
+                  ? `If ${email} has an active account, a link to choose a new password is on its way. If it doesn't arrive in a few minutes, contact Head Start Solutions.`
+                  : r.data.error === "no_email"
+                    ? "Ask Head Start Solutions for a link to choose a new password."
+                    : explain(r.data.error),
+              );
             }}
           >
             Forgot your password?
           </button>
-          {forgot && <p className="note">Ask your organization admin, or Head Start Solutions if you are the admin, for a link to choose a new password.</p>}
+          {forgot && <p className="note" role="status">{forgot}</p>}
           <p className="msg warn">{msg}</p>
         </div>
       </form>
