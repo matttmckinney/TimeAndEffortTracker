@@ -40,6 +40,7 @@ export function Admin() {
   const [q, setQ] = useState("");
   const [note, setNote] = useState("");
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
+  const [staffLink, setStaffLink] = useState<{ email: string; url?: string; problem?: string } | null>(null);
 
   const refresh = useCallback(() => api<{ accounts: Account[] }>("auth/accounts").then((r) => r.ok && setAll(r.data.accounts)), []);
   useEffect(() => {
@@ -141,6 +142,32 @@ export function Admin() {
             ))}
           </div>
         </div>
+
+        <form
+          className="panel"
+          style={{ marginTop: 18 }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const email = String(new FormData(e.currentTarget).get("email") ?? "").trim().toLowerCase();
+            const r = await api<{ link: string }>("auth/reset-link", { email });
+            setStaffLink(r.ok ? { email, url: r.data.link } : { email, problem: explain(r.data.error) });
+          }}
+        >
+          <h3>Password link for a staff member</h3>
+          <p className="note">Staff reset their own password by email from the sign-in page. If that email doesn&apos;t reach them, make a link here and send it to them yourself.</p>
+          <div className="tools">
+            <input name="email" type="email" required aria-label="Staff member's email" placeholder="Their work email" style={{ minWidth: 260 }} />
+            <button className="sm">Make a link</button>
+          </div>
+          {staffLink && (
+            <p className="note" role="status" style={{ marginTop: 6 }}>
+              {staffLink.url ? (
+                <>One-time link to set a new password (valid 3 days). Send it only to {staffLink.email}:{" "}
+                  <input readOnly value={staffLink.url} onFocus={(e) => e.target.select()} /></>
+              ) : staffLink.problem}
+            </p>
+          )}
+        </form>
 
         <div className="panel" style={{ marginTop: 18 }}>
           <div className="ph">

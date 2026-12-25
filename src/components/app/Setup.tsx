@@ -241,6 +241,7 @@ function People({ s, reload }: { s: OrgState; reload: () => Promise<void> }) {
   const [link, setLink] = useState<{ id: string; url: string } | null>(null);
   const supervisors = s.members.filter((m) => m.roles.supervisor || m.roles.admin);
   const byId = new Map(s.members.map((m) => [m.id, m]));
+  const joined = !!(edit?.id && byId.get(edit.id)?.hasAccount);
   const codeName = (id: string) => s.codes.find((c) => c.id === id)?.code ?? "?";
   return (
     <div className="panel">
@@ -263,7 +264,11 @@ function People({ s, reload }: { s: OrgState; reload: () => Promise<void> }) {
           }}
         >
           <div><label>Name</label><input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
-          <div><label>Work email (for sign-in)</label><input type="email" value={edit.email ?? ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></div>
+          <div>
+            <label>Work email (for sign-in)</label>
+            <input type="email" value={edit.email ?? ""} disabled={joined} onChange={(e) => setEdit({ ...edit, email: e.target.value })} />
+            {joined && <span className="note">They already joined, so this email can&apos;t be changed. For a new email, mark them inactive and add them again.</span>}
+          </div>
           <div><label>Title</label><input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></div>
           <div>
             <label>Supervisor (approves timesheets)</label>
@@ -319,12 +324,12 @@ function People({ s, reload }: { s: OrgState; reload: () => Promise<void> }) {
                 <td>
                   <div className="tools">
                     <button className="sm" onClick={() => setEdit({ ...m, email: m.email ?? "" })}>Edit</button>
-                    {m.email && m.id !== s.me.id && (
+                    {m.email && !m.hasAccount && (
                       <button className="sm" onClick={async () => {
                         const r = await api<{ link: string }>("org/member.invite", { id: m.id });
                         if (!r.ok) return setMsg(explain(r.data.error));
                         setLink({ id: m.id, url: r.data.link });
-                      }}>{m.hasAccount ? "Password link" : "Invite link"}</button>
+                      }}>Invite link</button>
                     )}
                   </div>
                   {link?.id === m.id && (

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, sql } from "@/lib/server/db";
-import { newToken } from "@/lib/server/security";
+import { isAdminEmail, newToken } from "@/lib/server/security";
 import { currentAccount, sameOrigin } from "@/lib/server/session";
 import {
   audit, cleanAward, cleanCode, cleanEntries, cleanMember, cleanSettings, context, type Ctx, fingerprint,
@@ -52,6 +52,11 @@ function publicMember(m: Member): Member {
 async function memberById(orgId: string, id: string): Promise<Member | null> {
   const rows = await sql!`select m.*, false as has_account from members m where org_id = ${orgId} and id = ${id}`;
   return rows[0] ? { ...rows[0].data, id: rows[0].id, email: rows[0].email, hasAccount: false } : null;
+}
+
+/** Whether someone already signs in to this organization with this email. */
+async function hasJoined(orgId: string, email: string) {
+  return (await sql!`select 1 from accounts where email = ${email} and org_id = ${orgId}`).length > 0;
 }
 
 async function sheetById(orgId: string, id: string): Promise<Timesheet | null> {
@@ -195,13 +200,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     if (v.id === c.me.id && !m.roles.admin) return fail("You can't remove your own admin role.");
     const id = v.id ? str(v.id, 40) : newId();
     if (m.supervisorId === id) return fail("A person can't be their own supervisor.");
+    const old = v.id ? await memberById(orgId, id) : null;
+    const oldEmail = old?.email?.toLowerCase() ?? null;
+    if (email !== oldEmail) {
+      if (oldEmail && (await hasJoined(orgId, oldEmail))) return fail("They already joined, so their sign-in email can't be changed. Mark them inactive and add a new person with the new email.");
+      if (email && isAdminEmail(email)) return fail("That email can't be added here. Use a different email.");
+    }
     try {
       await db`insert into members (id, org_id, email, data) values (${id}, ${orgId}, ${email}, ${JSON.stringify(m)})
         on conflict (id) do update set email = excluded.email, data = excluded.data where members.org_id = ${orgId}`;
     } catch {
       return fail("Someone in your organization already has that email.");
     }
-    if (!m.active && email) await db`delete from sessions where email = ${email}`;
+    if (!m.active && email) await db`delete from sessions where email in (select email from accounts where email = ${email} and org_id = ${orgId})`;
     await audit(orgId, actor, v.id ? "person.changed" : "person.added", m.name, { ...m, email });
     return json({ ok: true, id });
   }
@@ -211,8 +222,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     const m = await memberById(orgId, str(b.id, 40));
     if (!m) return fail("Person not found.", 404);
     if (!m.email) return fail("Add an email for this person first.");
-    const taken = await db`select org_id from accounts where email = ${m.email.toLowerCase()}`;
-    if (taken[0] && taken[0].org_id && taken[0].org_id !== orgId) return fail("That email already has an account with another organization.");
+    const email = m.email.toLowerCase();
+    if (await hasJoined(orgId, email)) return fail("They already joined. If they forgot their password, they can reset it from the sign-in page.");
+    const taken = await db`select 1 from accounts where email = ${email} and (org_id is not null or is_admin)`;
+    if (taken.length || isAdminEmail(email)) return fail("That email already has an account elsewhere. Use a different email.");
     const { token, hash } = newToken();
     await db`update members set invite_hash = ${hash}, invite_expires = now() + interval '14 days' where id = ${m.id}`;
     await audit(orgId, actor, "person.invited", m.name);

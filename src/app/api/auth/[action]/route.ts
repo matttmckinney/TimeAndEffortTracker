@@ -13,6 +13,7 @@ import { audit, createOrg } from "@/lib/server/store";
 //   POST /api/auth/login         email + password; sets a 90-day HttpOnly cookie
 //   POST /api/auth/logout
 //   POST /api/auth/join          accept a staff invite and choose a password
+//   POST /api/auth/forgot        email a one-hour link to choose a new password
 //   POST /api/auth/reset         set a new password with a one-time link
 //   POST /api/auth/admin-code    Head Start Solutions admin: email a 6-digit setup code
 //   POST /api/auth/admin-setup   Head Start Solutions admin: set the password with the code
@@ -156,12 +157,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         where email = ${email}`;
       return wrong;
     }
-    await db`update accounts set failed_logins = 0, locked_until = null, last_sign_in_at = now() where email = ${email}`;
-    if (isAdminEmail(email) && (!a.is_admin || a.status !== "approved")) {
-      await db`update accounts set is_admin = true, status = 'approved', plan = coalesce(plan, 'Partner') where email = ${email}`;
-      a.is_admin = true;
-      a.status = "approved";
-    }
+    await db`update accounts set failed_logins = 0, locked_until = null where email = ${email}`;
+    // Administrators confirm their email with a code before the account gets the admin role.
+    if (isAdminEmail(email) && (!a.is_admin || a.status !== "approved")) return json({ error: "admin_setup" }, 409);
+    await db`update accounts set last_sign_in_at = now() where email = ${email}`;
     if (a.is_admin) a.org_id = await ensureAdminOrg(a);
     await startSession(email);
     return json({ account: toPublic(a) });
@@ -184,8 +183,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     if (!m) return json({ error: "This invite link has expired or was already used. Ask your organization admin for a new one." }, 400);
     const email = String(m.email).toLowerCase();
     const existing = (await db`select * from accounts where email = ${email}`) as AccountRow[];
-    if (existing[0] && existing[0].org_id && existing[0].org_id !== m.org_id) {
-      return json({ error: "This email already belongs to another organization's account. Ask your admin to invite a different email." }, 409);
+    // Invites are for new people. Anyone who already belongs somewhere signs in, or resets their own password by email.
+    if (isAdminEmail(email) || existing[0]?.is_admin || existing[0]?.org_id) {
+      return json({ error: "This email already has an account. Sign in instead, or ask your admin to invite a different email." }, 409);
     }
     const hash = await hashPassword(password);
     await db`insert into accounts (email, password_hash, name, org, title, status, plan, org_id, decided_at)
@@ -196,6 +196,28 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     await audit(m.org_id, email, "member.joined", m.name);
     await db`delete from sessions where email = ${email}`;
     await startSession(email);
+    return json({ ok: true });
+  }
+
+  if (action === "forgot") {
+    const email = str(body.email, 200).toLowerCase();
+    if (!process.env.RESEND_API_KEY) return json({ error: "no_email" }, 503);
+    const a = ((await db`select * from accounts where email = ${email} and status = 'approved'`) as AccountRow[])[0];
+    // At most one email every two minutes for an account, and the same answer whether or not it exists.
+    // Longer links made by Head Start Solutions don't count toward that.
+    const recent = a ? await db`select 1 from reset_tokens where email = ${email} and expires_at between now() + interval '58 minutes' and now() + interval '61 minutes'` : [];
+    if (a && !recent.length) {
+      const { token, hash } = newToken();
+      await db`delete from reset_tokens where email = ${email}`;
+      await db`insert into reset_tokens (token_hash, email, expires_at) values (${hash}, ${email}, now() + interval '1 hour')`;
+      const link = `${new URL(req.url).origin}/reset-password?token=${token}`;
+      const sent = await sendMail(
+        email,
+        "Choose a new Time and Effort Tracker password",
+        `<p style="font-family:sans-serif">Use this link to choose a new Time and Effort Tracker password:</p><p style="font-family:sans-serif"><a href="${link}">Choose a new password</a></p><p style="font-family:sans-serif;color:#555">It works once, for one hour. If you didn't ask for it, ignore this email.</p>`,
+      );
+      if (!sent) console.error("Password email could not be sent. Check RESEND_API_KEY and RESEND_FROM.");
+    }
     return json({ ok: true });
   }
 
